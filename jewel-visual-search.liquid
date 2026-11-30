@@ -60,7 +60,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
 .jvs-wait{display:none;flex-direction:column;align-items:center;gap:12px;padding:40px 0;font-size:14px;color:#333}
 .jvs-wait.on{display:flex}
 .jvs-wait span{width:38px;height:38px;border-radius:50%;border:4px solid #e5e5e5;border-top-color:#111;animation:jvsSpin .8s linear infinite}
-.jvs-wait.on~.jvs-res{display:none}
+.jvs-wait.on:not(.auto)~.jvs-res{display:none}.jvs-wait.on.auto{flex-direction:row;justify-content:center;gap:8px;padding:8px 0 12px;font-size:13px}.jvs-wait.auto span{width:18px;height:18px;border-width:3px}
 .jvs-ai[disabled]{opacity:.5}
 .jvs-res .x{position:relative}
 .jvs-res .x:after{content:"نفس القطعة";position:absolute;top:6px;right:6px;background:#111;color:#fff;font-size:11px;padding:2px 8px;border-radius:20px}
@@ -341,7 +341,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
           return show(st.rank.slice(0,TOP),st.sure?st.rank[0]:null);
         });
       });
-    }).then(function(n){ if(stale()) return; busy(false); if(n&&AI&&!st.ai&&!st.sure) fv.querySelector('.jvs-ai').style.display='block'; })
+    }).then(function(n){ if(stale()) return; busy(false); if(n&&AI&&!st.ai&&!st.sure){ fv.querySelector('.jvs-ai').style.display='block'; var g=st.gen; setTimeout(function(){ if(!stale()&&st.gen===g&&!st.ai) second(true); },AUTO_MS); } })
     .catch(function(e){console.error(e);if(!stale()){busy(false);msg('صار خطأ، حاول مرة ثانية');}});
   }
   var PC={}; // product details already fetched (the store limits repeated requests)
@@ -361,7 +361,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
   // Second look (jewel-app, vsrerank.js). One press per photo.
   var AI='https://jewel-app-ic3o.onrender.com/vs/rerank';
   // when the first result is (almost) the very same photo, the AI look is not needed, so its button stays hidden
-  var SURE=0.94,GAP=0.03; // the index is stored as int8 (x127), so 1.0 = the same photo. Sure = first >= 94% and 3% above the second: «نفس القطعة» on it, no AI button
+  var AUTO_MS=1500,SURE=0.94,GAP=0.03; // the index is stored as int8 (x127), so 1.0 = the same photo. Sure = first >= 94% and 3% above the second: «نفس القطعة» on it, no AI button
   // learning log: the photo's numbers (never the photo) with the product it turned out to be, to train the normal search later
   var LOG=AI?AI.replace('/vs/rerank','/vs/log'):'';
   function half(f){var b=new Float32Array([f]),i=new Uint32Array(b.buffer)[0],s=(i>>>16)&0x8000,e=((i>>>23)&0xff)-112,m=i&0x7fffff;
@@ -375,11 +375,11 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
       if(!(navigator.sendBeacon&&navigator.sendBeacon(LOG,new Blob([body],{type:'text/plain'})))) fetch(LOG,{method:'POST',body:body,keepalive:true,headers:{'content-type':'text/plain'}}).catch(function(){});
     }catch(e){}
   }
-  function second(){
-    if(!st.q||!st.rank||st.ai) return; st.ai=1;
+  function second(auto){
+    if(!st.q||!st.rank||st.ai) return; st.ai=1; auto=auto===true;
     var bt=fv.querySelector('.jvs-ai'),q=st.q,s=Math.min(1,768/Math.max(q.width,q.height)),c=document.createElement('canvas');
     c.width=Math.round(q.width*s);c.height=Math.round(q.height*s);c.getContext('2d').drawImage(q,0,0,c.width,c.height);
-    bt.disabled=true;bt.style.display='none';msg('');var wt=fv.querySelector('.jvs-wait');wt.classList.add('on');fv.querySelector('.jvs-list').scrollTop=0;
+    bt.disabled=true;bt.style.display='none';msg('');var wt=fv.querySelector('.jvs-wait');wt.classList.toggle('auto',auto);wt.classList.add('on');if(!auto) fv.querySelector('.jvs-list').scrollTop=0;
     fetch(AI,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({img:c.toDataURL('image/jpeg',.85),ids:st.rank})})
       .then(function(r){return r.json();})
       .then(function(j){ if(!j.ok) throw new Error(j.error); window.__jvsAi=j.info; if(j.exact) vlog('exact',j.exact,null); return show(j.ids.slice(0,TOP),j.exact); })
