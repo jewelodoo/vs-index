@@ -266,7 +266,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
       ov.classList.remove('open');fv.classList.add('open');fv.classList.remove('big');lock(true);
       var pb=document.getElementById('PBarNextFrameWrapper');if(pb) fv.style.setProperty('--jvs-b',pb.getBoundingClientRect().height+'px'); // theme preview bar (not for shoppers)
       var ph=fv.querySelector('.jvs-photo');fv.style.setProperty('--jvs-phpx',ph.getBoundingClientRect().height+'px');
-      st.img=cv;if(st.zr) st.zr();st.sel=null;st.auto=null;st.ai=0;st.rank=null;drawSel();
+      st.img=cv;if(st.zr) st.zr();st.sel=null;st.auto=null;st.ai=0;st.aiN=0;st.aiKey=null;st.rank=null;drawSel();
       fv.querySelector('.jvs-res').innerHTML='';fv.querySelector('.jvs-ai').style.display='none';fv.querySelector('.jvs-wait').classList.remove('on');
       st.gen=(st.gen||0)+1;st.pre=null;fv.classList.toggle('ask',!st.cat);
       if(st.cat){msg('جاري البحث…');busy(true);}else msg('');
@@ -346,7 +346,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
   function search(){
     if(!st.img||!st.cat) return;
     var tok=st.sq=(st.sq||0)+1,stale=function(){return tok!==st.sq;};
-    msg('جاري البحث…');busy(true);fv.querySelector('.jvs-ai').style.display='none';st.ai=st.ai||0;
+    msg('جاري البحث…');busy(true);fv.querySelector('.jvs-ai').style.display='none';if(st.ai&&st.aiKey!==aiKey()&&(st.aiN||0)<3) st.ai=0; /* jw 7 Dec: a new box or category gets its own AI check (up to 3 per photo) */st.ai=st.ai||0;
     var cv=st.img,W=cv.width,H=cv.height,r=st.sel||{x:0,y:0,w:1,h:1};
     var base=sub(cv,r.x*W,r.y*H,r.w*W,r.h*H);st.q=base;
     var early=!st.sel&&st.pre;
@@ -401,14 +401,15 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
       if(!(navigator.sendBeacon&&navigator.sendBeacon(LOG,new Blob([body],{type:'text/plain'})))) fetch(LOG,{method:'POST',body:body,keepalive:true,headers:{'content-type':'text/plain'}}).catch(function(){});
     }catch(e){}
   }
+  function aiKey(){ var r=st.sel; return (st.cat||'')+'|'+(r?[r.x,r.y,r.w,r.h].map(function(v){return Math.round(v*40);}).join(','):'all'); }
   function second(auto){
-    if(!st.q||!st.rank||st.ai) return; st.ai=1; auto=auto===true;
+    if(!st.q||!st.rank||st.ai) return; st.ai=1; st.aiKey=aiKey(); st.aiN=(st.aiN||0)+1; auto=auto===true; var tk=st.sq;
     var bt=fv.querySelector('.jvs-ai'),q=st.q,s=Math.min(1,768/Math.max(q.width,q.height)),c=document.createElement('canvas');
     c.width=Math.round(q.width*s);c.height=Math.round(q.height*s);c.getContext('2d').drawImage(q,0,0,c.width,c.height);
     bt.disabled=true;bt.style.display='none';msg('');var wt=fv.querySelector('.jvs-wait');wt.classList.toggle('auto',auto);wt.classList.add('on');if(!auto) fv.querySelector('.jvs-list').scrollTop=0;
     fetch(AI,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({img:c.toDataURL('image/jpeg',.85),ids:st.rank})})
       .then(function(r){return r.json();})
-      .then(function(j){ if(!j.ok) throw new Error(j.error); window.__jvsAi=j.info; if(j.exact) vlog('exact',j.exact,null); return show(j.ids.slice(0,TOP),j.exact); })
+      .then(function(j){ if(tk!==st.sq) return; /* the box moved since: newer results win */ if(!j.ok) throw new Error(j.error); window.__jvsAi=j.info; if(j.exact) vlog('exact',j.exact,null); return show(j.ids.slice(0,TOP),j.exact); })
       .catch(function(e){console.error(e);msg('ما قدرنا ندقق الحين، النتايج اللي فوق هي الأقرب');})
       .then(function(){bt.disabled=false;wt.classList.remove('on');});
   }
