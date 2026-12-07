@@ -26,9 +26,10 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
 .jvs-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 8px 0}
 .jvs-top button,.jvs-new{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative;overflow:hidden}
 .jvs-new svg{width:22px;height:22px}
-.jvs-photo{position:absolute;left:0;right:0;top:0;height:var(--jvs-ph,58%);display:flex;align-items:center;justify-content:center;padding:calc(58px + env(safe-area-inset-top)) 10px 24px;box-sizing:border-box;transition:height .25s}
-.jvs-stage{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;max-width:100%;max-height:100%;line-height:0}
+.jvs-photo{position:absolute;left:0;right:0;top:0;height:var(--jvs-ph,58%);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:calc(58px + env(safe-area-inset-top)) 10px 24px;box-sizing:border-box;transition:height .25s}
+.jvs-stage{position:relative;transform-origin:50% 50%;will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;max-width:100%;max-height:100%;line-height:0}
 .jvs-stage canvas{display:block;max-width:100%;max-height:calc(var(--jvs-phpx,50vh) - 88px);width:auto;height:auto}
+.jvs-zoom{position:absolute;left:12px;bottom:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font:600 13px/1 inherit;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}.jvs-zoom svg{width:20px;height:20px}.jvs-zoom b{position:absolute;bottom:-2px;right:-4px;background:#111;color:#fff;border-radius:9px;font-size:10px;padding:1px 4px;line-height:1.3}
 .jvs-sel{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);box-sizing:border-box;display:none}
 .jvs-sel i{position:absolute;width:44px;height:44px}
 .jvs-sel i:after{content:"";position:absolute;width:20px;height:20px;border:0 solid #fff}
@@ -123,7 +124,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
     // 2. full screen: the photo with the box on top, the results in a panel below
     fv=el('<div class="jvs-full" role="dialog" aria-modal="true" aria-label="نتايج البحث بالصورة">'+
       '<div class="jvs-top"><button type="button" class="jvs-fx" aria-label="إغلاق">&times;</button><label class="jvs-new" aria-label="صورة ثانية">'+IMGICON+'<input type="file" accept="image/*"></label></div>'+
-      '<div class="jvs-photo"><div class="jvs-stage"><canvas></canvas><div class="jvs-sel"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div class="jvs-busy"><span></span></div></div><div class="jvs-note">حرّكي المربع حول القطعة</div></div>'+
+      '<div class="jvs-photo"><div class="jvs-stage"><canvas></canvas><div class="jvs-sel"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div class="jvs-busy"><span></span></div></div><button type="button" class="jvs-zoom" aria-label="تكبير الصورة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg><b>1x</b></button><div class="jvs-note">حرّكي المربع حول القطعة</div></div>'+
       '<div class="jvs-panel"><div class="jvs-grab" aria-hidden="true"><span></span></div><div class="jvs-ask">وش نوع القطعة؟ اختاري الصنف</div><div class="jvs-cats"></div><div class="jvs-list"><div class="jvs-msg"></div><div class="jvs-wait" role="status"><span></span><b>الذكاء يدقق في القطعة…</b></div><div class="jvs-res"></div>'+
       '<button type="button" class="jvs-ai">ما لقيتي القطعة؟ خلّي الذكاء يدقق 🔍</button></div></div></div>');
     document.body.appendChild(fv);
@@ -138,7 +139,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
     // the shopper picks the kind of piece (no guessing); the choice stays for her next photos
     manifest().then(function(m){
       var c=fv.querySelector('.jvs-cats');
-      m.cats.forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=k.label;b.dataset.k=k.key;
+      m.cats.forEach(function(k){if(/ساعات|ساعه|ساعة/.test(k.label||'')||/^watch/i.test(k.key||'')) return; /* jw 7 Dec: no watches in visual search (owner) */var b=document.createElement('button');b.type='button';b.textContent=k.label;b.dataset.k=k.key;
         b.addEventListener('click',function(){st.cat=k.key;fv.classList.remove('ask');c.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});if(st.img) search();});c.appendChild(b);});
     }).catch(function(){msg('البحث بالصورة غير متاح حالياً');});
   }
@@ -265,7 +266,7 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
       ov.classList.remove('open');fv.classList.add('open');fv.classList.remove('big');lock(true);
       var pb=document.getElementById('PBarNextFrameWrapper');if(pb) fv.style.setProperty('--jvs-b',pb.getBoundingClientRect().height+'px'); // theme preview bar (not for shoppers)
       var ph=fv.querySelector('.jvs-photo');fv.style.setProperty('--jvs-phpx',ph.getBoundingClientRect().height+'px');
-      st.img=cv;st.sel=null;st.auto=null;st.ai=0;st.rank=null;drawSel();
+      st.img=cv;if(st.zr) st.zr();st.sel=null;st.auto=null;st.ai=0;st.rank=null;drawSel();
       fv.querySelector('.jvs-res').innerHTML='';fv.querySelector('.jvs-ai').style.display='none';fv.querySelector('.jvs-wait').classList.remove('on');
       st.gen=(st.gen||0)+1;st.pre=null;fv.classList.toggle('ask',!st.cat);
       if(st.cat){msg('جاري البحث…');busy(true);}else msg('');
@@ -276,13 +277,38 @@ html.jvs-lock,html.jvs-lock body{overflow:hidden!important}
   // the box: drag a corner to resize it, drag inside to move it (a touch outside it does nothing); letting go searches again
   function setupCrop(){
     var stage=fv.querySelector('.jvs-stage'),mode=null,start=null,orig=null;
+    // jw 7 Dec: zoom the photo (owner: small pieces in screenshots are too small to frame). Two fingers pinch, double tap, or the zoom button (1x/2x/3x).
+    // When zoomed, one finger outside the box moves the photo. The box keeps working: its position is read from the photo as it is shown.
+    var Z={s:1,x:0,y:0},ptrs={},pinch=null,pan=null,lastTap=0,zb=fv.querySelector('.jvs-zoom');
+    function zclamp(){var w=stage.offsetWidth,h=stage.offsetHeight,mx=(Z.s-1)*w/2,my=(Z.s-1)*h/2;Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));}
+    function zapply(){zclamp();stage.style.transform=Z.s>1.01?'translate('+Z.x+'px,'+Z.y+'px) scale('+Z.s+')':'';if(zb) zb.querySelector('b').textContent=(Math.round(Z.s*10)/10)+'x';}
+    function zto(s,cx,cy){ // keep the point under (cx,cy) in place
+      var r=stage.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;s=Math.max(1,Math.min(4,s));
+      if(cx!=null){var k=s/Z.s;Z.x=(Z.x)+(cx-ox)*(1-k);Z.y=(Z.y)+(cy-oy)*(1-k);}
+      Z.s=s;if(s===1){Z.x=0;Z.y=0;}zapply();}
+    st.zr=function(){Z={s:1,x:0,y:0};ptrs={};pinch=null;pan=null;zapply();};
+    if(zb) zb.addEventListener('click',function(e){e.stopPropagation();var n=Z.s<1.5?2:(Z.s<2.5?3:1);if(n===1) st.zr(); else {var b=st.sel||st.auto,r=st.img.getBoundingClientRect();zto(n,b?r.left+(b.x+b.w/2)*r.width:null,b?r.top+(b.y+b.h/2)*r.height:null);}});
+    stage.addEventListener('pointerdown',function(e){
+      if(!st.img) return; ptrs[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(ptrs);
+      if(ids.length===2){mode=null;pan=null;clearTimeout(st.dt);var a=ptrs[ids[0]],b=ptrs[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:Z.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,x:Z.x,y:Z.y};try{stage.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+    stage.addEventListener('pointermove',function(e){
+      if(ptrs[e.pointerId]) ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+      if(pinch){var ids=Object.keys(ptrs);if(ids.length<2) return;var a=ptrs[ids[0]],b=ptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+        Z.s=Math.max(1,Math.min(4,pinch.s*d/pinch.d));Z.x=pinch.x+(cx-pinch.cx);Z.y=pinch.y+(cy-pinch.cy);zapply();e.preventDefault();e.stopImmediatePropagation();return;}
+      if(pan){Z.x=pan.x+(e.clientX-pan.cx);Z.y=pan.y+(e.clientY-pan.cy);zapply();e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+    function zup(e){var was=!!ptrs[e.pointerId];delete ptrs[e.pointerId];if(pinch&&Object.keys(ptrs).length<2){pinch=null;if(Z.s<1.05) st.zr();e.stopImmediatePropagation();return;}
+      if(pan){var moved=Math.abs(e.clientX-pan.cx)+Math.abs(e.clientY-pan.cy);pan=null;if(moved>8){e.stopImmediatePropagation();return;}}
+      if(was&&e.type==='pointerup'&&!mode){var now=Date.now();if(now-lastTap<320){lastTap=0;if(Z.s>1.05) st.zr(); else zto(2.5,e.clientX,e.clientY);}else lastTap=now;}}
+    stage.addEventListener('pointerup',zup,true);stage.addEventListener('pointercancel',zup,true);
     function pt(e){var r=st.img.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};}
     function cur(){return st.sel||st.auto||{x:0,y:0,w:1,h:1};}
     stage.addEventListener('pointerdown',function(e){
       if(!st.img)return; if(fv.classList.contains('big')||Date.now()-(st.unbig||0)<500){mode=null;return;} // the photo just slid back under a scrolling finger: ignore that touch
       var t=e.target,p=pt(e),r=cur();
       mode=t.tagName==='I'?t.className:(p.x>r.x&&p.x<r.x+r.w&&p.y>r.y&&p.y<r.y+r.h?'move':null);
-      if(!mode) return; // a touch outside the box does nothing (it used to draw a new box and search again)
+      if(!mode){ if(Z.s>1.01&&!pinch){pan={x:Z.x,y:Z.y,cx:e.clientX,cy:e.clientY};stage.setPointerCapture(e.pointerId);e.preventDefault();} return; } // outside the box: moves a zoomed photo, otherwise nothing
       clearTimeout(st.dt);
       start=p;orig={x:r.x,y:r.y,w:r.w,h:r.h};stage.setPointerCapture(e.pointerId);e.preventDefault();
     });
