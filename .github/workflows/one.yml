@@ -1,0 +1,20 @@
+name: One photo rank
+on:
+  workflow_dispatch:
+    inputs:
+      photo: {default: "22.jpg"}
+      cat: {default: "necklaces"}
+      handles: {default: "52797,52798,52796"}
+permissions:
+  contents: read
+jobs:
+  one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install onnxruntime numpy pillow requests
+      - run: |
+          for h in $(echo "${{ inputs.handles }}" | tr ',' ' '); do PHOTO="${{ inputs.photo }}" CAT="${{ inputs.cat }}" HANDLE="$h" python eval/one_test.py | grep -E "IN_INDEX|RANK"; done
