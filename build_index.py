@@ -172,7 +172,7 @@ def main():
         V = np.concatenate(vecs)
         q = np.clip(np.round(V * 127), -127, 127).astype(np.int8)
         q.tofile(f"{OUT}/{key}.bin")
-        json.dump({"handles": hs, "ids": [allp[h]["id"] for h in hs], "counts": counts}, open(f"{OUT}/{key}.json", "w"), separators=(",", ":"))
+        json.dump({"handles": hs, "ids": [allp[h]["id"] for h in hs], "counts": counts, "sold": [0 if any(v.get("available") for v in allp[h].get("variants", [])) else 1 for h in hs]}, open(f"{OUT}/{key}.json", "w"), separators=(",", ":"))
         cats.append({"key": key, "label": label, "products": len(hs), "vectors": int(len(V))})
         off = np.cumsum([0] + counts[:-1]); all_v.append(V[off]); all_c += [len(cats) - 1] * len(hs)  # whole first photo of each product
         if FUSE:  # piece vectors in the same product order (whole-photo PCA)
