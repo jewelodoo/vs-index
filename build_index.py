@@ -1,7 +1,7 @@
 """Builds the Jewel visual-search index from the store's public product feed.
 Output (in ./out): manifest.json, pca.bin, <cat>.json, <cat>.bin
 No store credentials are used: only the public /products.json feeds."""
-import os, sys, json, time, pickle, hashlib, io, concurrent.futures as cf
+import os, sys, re, json, time, pickle, hashlib, io, collections, concurrent.futures as cf
 import numpy as np, requests
 from PIL import Image
 import onnxruntime as ort
@@ -192,6 +192,11 @@ def main():
             print("fuse", key, "products with piece", sum(1 for c in pcounts if c), "of", len(hs))
     A = np.concatenate(all_v); np.clip(np.round(A * 127), -127, 127).astype(np.int8).tofile(f"{OUT}/all.bin")
     json.dump({"cats": all_c}, open(f"{OUT}/all.json", "w"), separators=(",", ":"))
+    # 8/12 (Nasser): every word in the product names with its count, for the site search to turn a misspelt word
+    # (غبانه) into the nearest real ones (غابانا، قبانا، غبانا). The theme reads vocab.json from jsDelivr.
+    vc = collections.Counter(w for p in allp.values() for w in re.findall(r"[\u0621-\u064A]{2,}|[A-Za-z]{2,}", p.get("title") or ""))
+    json.dump(dict(vc.most_common()), open(f"{OUT}/vocab.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    print("vocab words", len(vc))
     json.dump({"version": version, "dim": DIM, "arch": "dinov2-small", "size": SIZE, "model": MODEL_URL, "crops": CROPS, "pieces": PIECES, "dual": DUAL, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "learned": len(L), "cats": cats, "all": {"products": int(len(A))}},
               open(f"{OUT}/manifest.json", "w"), ensure_ascii=False, indent=1)
     print("done", cats)
