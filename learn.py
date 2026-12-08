@@ -10,6 +10,8 @@ Sources (both optional):
      numbers of the search (never the photo) when the AI marks a result «نفس القطعة» (kind "exact"), or when the
      shopper opens a product from the results (kind "open", with its place in the list).
   2. Photos in learn/<product handle>/ in this repository: the very same piece.
+  3. (8 Dec) Pieces the staff framed in the Jewel app («تعليم البحث بالصورة», GET /vs/learn/export?key=VS_LOG_KEY):
+     kind "same" like learn/, kind "similar" like learn-similar/.
      Photos in learn-similar/<product handle>/: a look-alike (the piece itself is not sold), shown first but never «نفس القطعة».
 
 «نفس القطعة» in the theme needs a score >= 0.94. Look-alikes and "open" searches (the shopper may open a look-alike)
@@ -24,6 +26,7 @@ import numpy as np, requests
 from PIL import Image
 
 LOG_URL = os.environ.get("VS_LOG_URL", "https://jewel-app-ic3o.onrender.com/vs/log/export")
+STAFF_URL = os.environ.get("VS_LEARN_URL", "https://jewel-app-ic3o.onrender.com/vs/learn/export")
 OPEN_RANK = int(os.environ.get("LEARN_OPEN_RANK", "6"))
 PER_PRODUCT = int(os.environ.get("LEARN_PER_PRODUCT", "20"))
 SEED_DIR = "learn"
@@ -72,12 +75,33 @@ def seeds(embed, crops, folder, scale):
     return out
 
 
+def staff(embed, crops):
+    """Pieces the staff framed in the Jewel app: handle -> list of (vectors, scale)."""
+    key = os.environ.get("VS_LOG_KEY", "").strip(); out = {}
+    if not key: return out
+    try:
+        r = requests.get(STAFF_URL, params={"key": key}, timeout=120)
+        if not r.ok: print("learn: staff pieces error", r.status_code); return out
+        rows = r.json().get("rows", [])
+    except Exception as e:
+        print("learn: staff pieces not reachable:", e); return out
+    for row in rows:
+        try:
+            im = Image.open(io.BytesIO(base64.b64decode(row["img"]))).convert("RGB"); im.thumbnail((900, 900))
+            out.setdefault(row["handle"], []).append((embed(crops(im)).astype(np.float32), 1.0 if row.get("kind") == "same" else SIMILAR))
+        except Exception as e: print("learn: staff piece skipped", row.get("id"), e)
+    print("learn: staff pieces", sum(len(v) for v in out.values()), "for", len(out), "products")
+    return out
+
+
 def learned(handles, embed, crops):
     """handle -> list of ((k, 384) array, scale) to add next to the product's own photo vectors (scale: 1 same piece, SIMILAR look-alike)."""
     out = {}
     for folder, scale in ((SEED_DIR, 1.0), (SIMILAR_DIR, SIMILAR)):
         for h, v in seeds(embed, crops, folder, scale).items():
             if h in handles: out.setdefault(h, []).extend(v)
+    for h, v in staff(embed, crops).items():
+        if h in handles: out.setdefault(h, []).extend(v)
     kept, skipped = {}, {"untrusted": 0, "unknown": 0, "same": 0, "cap": 0, "bad": 0}
     for row in sorted(log_rows(), key=lambda r: -int(r["id"])):  # newest first
         h = row.get("handle")
