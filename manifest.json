@@ -1,0 +1,143 @@
+{
+ "version": "900f089dbe",
+ "dim": 96,
+ "arch": "dinov2-small",
+ "size": 224,
+ "model": "https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model_quantized.onnx",
+ "crops": [
+  [
+   1.0,
+   0.5,
+   0.5
+  ],
+  [
+   0.6,
+   0.5,
+   0.5
+  ],
+  [
+   0.6,
+   0.5,
+   0.8
+  ],
+  [
+   0.45,
+   0.5,
+   0.6
+  ],
+  [
+   0.45,
+   0.5,
+   0.85
+  ],
+  [
+   0.45,
+   0.2,
+   0.75
+  ],
+  [
+   0.45,
+   0.8,
+   0.75
+  ]
+ ],
+ "pieces": false,
+ "dual": false,
+ "built": "2027-01-02T03:31:32Z",
+ "learned": 28,
+ "cats": [
+  {
+   "key": "bracelets",
+   "label": "أساور",
+   "products": 2432,
+   "vectors": 34174
+  },
+  {
+   "key": "necklaces",
+   "label": "سلاسل",
+   "products": 1269,
+   "vectors": 17822
+  },
+  {
+   "key": "earrings",
+   "label": "حلق",
+   "products": 1523,
+   "vectors": 21385
+  },
+  {
+   "key": "rings",
+   "label": "خواتم",
+   "products": 858,
+   "vectors": 12040
+  },
+  {
+   "key": "sets",
+   "label": "أطقم",
+   "products": 662,
+   "vectors": 9268
+  },
+  {
+   "key": "brooches",
+   "label": "بروش",
+   "products": 133,
+   "vectors": 1876
+  },
+  {
+   "key": "anklets",
+   "label": "خلاخل",
+   "products": 143,
+   "vectors": 2002
+  },
+  {
+   "key": "bags",
+   "label": "شنط",
+   "products": 1005,
+   "vectors": 14084
+  },
+  {
+   "key": "wallets",
+   "label": "محافظ",
+   "products": 169,
+   "vectors": 2366
+  },
+  {
+   "key": "belts",
+   "label": "أحزمة",
+   "products": 87,
+   "vectors": 1218
+  },
+  {
+   "key": "watches",
+   "label": "ساعات",
+   "products": 70,
+   "vectors": 980
+  },
+  {
+   "key": "hair",
+   "label": "اكسسوارات شعر",
+   "products": 55,
+   "vectors": 770
+  },
+  {
+   "key": "piercing",
+   "label": "زمام وبيرسنق",
+   "products": 104,
+   "vectors": 1456
+  },
+  {
+   "key": "keychains",
+   "label": "ميداليات",
+   "products": 55,
+   "vectors": 770
+  },
+  {
+   "key": "other",
+   "label": "أخرى",
+   "products": 355,
+   "vectors": 4851
+  }
+ ],
+ "all": {
+  "products": 8920
+ }
+}
